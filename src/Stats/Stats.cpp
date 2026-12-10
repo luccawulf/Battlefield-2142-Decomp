@@ -147,7 +147,9 @@ int64_t localProfileId(const std::string& soldier)
 
 std::map<std::string, std::string> playerInfoKeys(const SoldierStats& stats, const RankTable& ranks)
 {
-	return {{"rnk", std::to_string(ranks.rankFor(stats.experience))}};
+	// "crpt", the career points the stats server also answers: medal_data.py's
+	// promotion checks add the round's score to it (ScriptHost::setOfflineRanks).
+	return {{"rnk", std::to_string(ranks.rankFor(stats.experience))}, {"crpt", std::to_string(stats.experience)}};
 }
 
 int Soldier::nextRankPoints() const { return m_ranks.points(rank() + 1); }

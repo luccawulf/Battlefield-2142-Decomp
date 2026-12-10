@@ -1,7 +1,7 @@
 # The iOS/iPadOS app, OpenBF2142 (ios/README.md): the bf2142 executable as
 # OpenBF2142.app. Included from src/Main/CMakeLists.txt when IOS.
-set(OPENBF2142_VERSION "0.3.1" CACHE STRING "OpenBF2142's version (CFBundleShortVersionString)")
-set(OPENBF2142_BUILD "4" CACHE STRING "OpenBF2142's build number (CFBundleVersion)")
+set(OPENBF2142_VERSION "0.3.2" CACHE STRING "OpenBF2142's version (CFBundleShortVersionString)")
+set(OPENBF2142_BUILD "5" CACHE STRING "OpenBF2142's build number (CFBundleVersion)")
 
 enable_language(OBJCXX)
 target_sources(bf2142 PRIVATE

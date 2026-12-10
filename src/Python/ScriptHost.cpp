@@ -73,6 +73,7 @@ struct ScriptHost::Impl {
 	std::map<std::string, std::vector<Handler>> handlers;
 	std::vector<Ref> statusHandlers;
 	game::GameStatus status = game::GameStatus::NotConnected;
+	bool offlineRanks = false; // setOfflineRanks
 	bool roundPlaying = true; // the game logic's round state 3 (ScriptHost::setRoundPlaying)
 	std::vector<Ref> timers;
 	struct Trigger {
@@ -797,6 +798,13 @@ bool ScriptHost::run(const std::string& source)
 	return true;
 }
 
+void ScriptHost::setOfflineRanks(bool on)
+{
+	if (m_impl) {
+		m_impl->offlineRanks = on;
+	}
+}
+
 bool ScriptHost::startGameMode(const std::string& mode)
 {
 	if (!m_impl->ok) {
@@ -811,6 +819,16 @@ bool ScriptHost::startGameMode(const std::string& mode)
 	Ref init(PyObject_CallMethod(bf2.get(), "init_module", nullptr));
 	if (!init) {
 		m_impl->printError();
+	}
+	if (m_impl->offlineRanks && !run(
+			"import host\n"
+			"try:\n"
+			"    import bf2.stats.medal_data as _medal_data\n"
+			"except ImportError:\n"
+			"    _medal_data = None\n"
+			"if _medal_data is not None and not host.ss_getParam('ranked') and not _medal_data.rank_data:\n"
+			"    _medal_data.update_rank_criteria()\n")) {
+		m_impl->log("Error: the offline rank criteria (setOfflineRanks) could not be built");
 	}
 	const std::string name = "game.gamemodes." + mode;
 	Ref gameMode(PyImport_ImportModule(name.c_str()));

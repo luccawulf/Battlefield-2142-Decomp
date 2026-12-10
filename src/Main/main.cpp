@@ -193,6 +193,13 @@ struct Options {
 	int mapSize = 32;
 	bool dedicated = false;
 	bool verbose = false;
+	// --offline-ranks / --no-offline-ranks: promotions during unranked rounds
+	// (ScriptHost::setOfflineRanks; not retail, on by default in the iOS app).
+#if BF2142_IOS
+	bool offlineRanks = true;
+#else
+	bool offlineRanks = false;
+#endif
 	bool view = false;
 	bool viewAsked = false; // --view given: keep the window even with --simulate
 	std::string screenshot;
@@ -491,6 +498,8 @@ bool parseOptions(int argc, char** argv, Options& options)
 			options.animation = argv[++i];
 		} else if (arg == "--verbose") {
 			options.verbose = true;
+		} else if (arg == "--offline-ranks" || arg == "--no-offline-ranks") {
+			options.offlineRanks = arg == "--offline-ranks";
 		} else if (arg == "+modPath" && hasValue) {
 			options.modPath = argv[++i];
 		} else if (arg == "+level" && hasValue) {
@@ -10029,6 +10038,7 @@ int runGame(Options& options, Session& session)
 					std::printf("python: %s\n", line.c_str());
 				}
 			});
+		scripts.setOfflineRanks(options.offlineRanks);
 		const auto raise = [&scripts](const std::string& event, const game::ScriptArgs& args) { scripts.raise(event, args); };
 		round.setEventSink(raise);
 		gameLogic.setEventSink(raise);

@@ -29,6 +29,16 @@ online login, touch controls.
 - **Typing:** click (or tap) a text box to type in it; the on-screen
   keyboard comes up when no hardware keyboard is attached.
 
+## Promotions offline
+
+Not in the original game: in an unranked (offline) round the stats scripts'
+rank checks run too, so your soldier can be promoted during the round
+(`ScriptHost::setOfflineRanks`). It is on by default in the iOS app;
+`--no-offline-ranks` in the options file turns it off (`--offline-ranks`
+turns it on in a desktop build). The decomp shows a promotion as the new
+rank icon (scoreboard, name tag, end of round), without the original's
+announcement.
+
 ## Resolution
 
 The game draws at the screen's size in points (an iPad Pro 10.5: 1112 ×

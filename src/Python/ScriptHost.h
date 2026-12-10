@@ -36,6 +36,13 @@ public:
 	bool ok() const;
 	// Imports bf2 and the game mode and runs their init.
 	bool startGameMode(const std::string& mode);
+	// Not retail (on by default in the iOS app, --offline-ranks elsewhere):
+	// in an unranked round, build the stats scripts' rank criteria too
+	// (medal_data.update_rank_criteria, which stats.py runs only when
+	// ss_getParam('ranked')), so medals.py promotes players during an
+	// offline round. Without it medals.py's rank check finds no criteria
+	// there and raises on every score.
+	void setOfflineRanks(bool on);
 	void setGameStatus(game::GameStatus status);
 	// A hosted round's state (the game logic's slot 0x168): false while it
 	// waits for players or counts down (states 1 and 2), true playing (3,
