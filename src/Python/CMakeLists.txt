@@ -10,7 +10,7 @@ add_custom_command(OUTPUT ${embedded}
 	DEPENDS py2compat.py hostobjects.py embed.cmake)
 add_library(Scripting STATIC ScriptHost.cpp ${embedded})
 target_include_directories(Scripting PUBLIC ${PROJECT_SOURCE_DIR}/src PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-target_link_libraries(Scripting PUBLIC Game PRIVATE Python3::Python)
+target_link_libraries(Scripting PUBLIC Game PRIVATE Stats Python3::Python)
 target_compile_definitions(Scripting PUBLIC BF2142_HAS_PYTHON=1)
 if(WIN32)
 	# python313.dll is copied beside bf2142.exe, where the interpreter finds no

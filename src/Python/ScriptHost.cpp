@@ -4,6 +4,7 @@
 #include "ScriptHost.h"
 
 #include "EmbeddedScripts.h"
+#include "Stats/Stats.h" // the rank table (pers_getNumRanks, pers_getRankExperience)
 #if BF2142_IOS
 #include "Platform/Platform.h" // the iOS app's Python lives in the app (ios/README.md)
 #include <cstdio>
@@ -554,6 +555,18 @@ PyObject* host_pers_plrGiveFieldUnlock(PyObject*, PyObject* args)
 // there), so the request fails: 0, as with the server down.
 PyObject* host_pers_request(PyObject*, PyObject*) { return PyLong_FromLong(0); }
 
+// The ranks there are, rank 0 included, and the points a rank starts at,
+// from Settings/RankSettings.con's table (stats::ranks()). medal_data.py
+// builds its promotion checks for ranks 1 .. pers_getNumRanks() - 1 from
+// pers_getRankExperience, and medals.py runs them as players score (port
+// addition: the BF2142 Hub era stats scripts call these; their retail
+// addresses aren't mapped yet).
+PyObject* host_pers_getNumRanks(PyObject*, PyObject*) { return PyLong_FromLong(stats::ranks().maxRank() + 1); }
+PyObject* host_pers_getRankExperience(PyObject*, PyObject* args)
+{
+	return PyLong_FromLong(stats::ranks().points(static_cast<int>(intArg(args, 0))));
+}
+
 // pers_plrRequestStats(player, ?, query, ?) (0x00566930): a player index
 // below 0x100 stands for its profile id (slot 0x324); 1 when the request
 // went out. The game answers from the local record (ScriptGame::requestStats).
@@ -648,6 +661,11 @@ PyMethodDef g_methods[] = {
 	{"pers_getStatsKeyVal", host_pers_getStatsKeyVal, METH_VARARGS, nullptr},
 	{"pers_plrGiveFieldUnlock", host_pers_plrGiveFieldUnlock, METH_VARARGS, nullptr},
 	{"pers_plrRequestUnlocks", host_pers_request, METH_VARARGS, nullptr},
+	// pers_plrRequestAwards(player, ?, query): no awards service answers (0, as
+	// pers_plrRequestUnlocks); the scripts then go on without it.
+	{"pers_plrRequestAwards", host_pers_request, METH_VARARGS, nullptr},
+	{"pers_getNumRanks", host_pers_getNumRanks, METH_VARARGS, nullptr},
+	{"pers_getRankExperience", host_pers_getRankExperience, METH_VARARGS, nullptr},
 	{"pers_plrRequestStats", host_pers_plrRequestStats, METH_VARARGS, nullptr},
 	{"gs_abortCurrentConnectionAttempt", host_nothing, METH_VARARGS, nullptr},
 	{"gl_sendEndOfRoundData", host_gl_sendEndOfRoundData, METH_VARARGS, nullptr},
