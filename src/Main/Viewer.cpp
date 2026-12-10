@@ -13,6 +13,10 @@
 #include "Input/ControlMap.h"
 #include "Input/GameControllers.h"
 #include "Input/SdlGameControllers.h"
+#if BF2142_IOS
+#include "IosDisplay.h" // the iOS app: the screen's points or full pixels (ios/)
+#include "IosInput.h" // the iOS app: Esc from Command-period, the pad's pointer, typing (ios/)
+#endif
 
 #include <SDL3/SDL.h>
 #include <chrono>
@@ -542,6 +546,9 @@ int interactive(const render::LevelSources& sources, const ViewerOptions& option
 		bool discardFirstRelativeMotion = false;
 		input::MenuWheelSteps menuWheel;
 		MenuCursor menuCursor;
+#if BF2142_IOS
+		openbf2142::IosInput iosInput(window);
+#endif
 		using Stats = render::FrameStats;
 		Stats& stats = Stats::get();
 		Uint64 fullscreenChangeUntil = 0; // a fullscreen change asked for and not yet done (SDL_GetTicksNS, a 3 s cap)
@@ -564,7 +571,20 @@ int interactive(const render::LevelSources& sources, const ViewerOptions& option
 			if (menuUp && options.menuCursor) {
 				menuCursor.show(options.menuCursor());
 			}
+#if BF2142_IOS
+			// iOS: typing (its hidden text field, and the on-screen keyboard
+			// without a hardware one) only while a menu text box has the
+			// focus, started again when a box is clicked (ios/IosInput.h).
+			const void* menuFocus = menuUp && options.menuTextFocus ? options.menuTextFocus() : nullptr;
+			const bool typing = (menuUp && (!options.menuTextFocus || menuFocus))
+				|| (options.onHudText && options.wantsText && options.wantsText());
+			if (iosInput.restartText(menuFocus) && typing && textInput) {
+				SDL_StopTextInput(window);
+				textInput = false;
+			}
+#else
 			const bool typing = menuUp || (options.onHudText && options.wantsText && options.wantsText());
+#endif
 			if (typing != textInput) {
 				textInput = typing;
 				if (typing) {
@@ -583,6 +603,9 @@ int interactive(const render::LevelSources& sources, const ViewerOptions& option
 			Uint32 pressedButtons = 0;
 			bool focusGained = false;
 			while (SDL_PollEvent(&event)) {
+#if BF2142_IOS
+				iosInput.translate(event);
+#endif
 				if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) focusGained = true;
 				if (event.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || event.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) {
 					fullscreenChangeUntil = 0;
@@ -726,6 +749,9 @@ int interactive(const render::LevelSources& sources, const ViewerOptions& option
 					camera.pitch = std::fmax(-1.5f, std::fmin(1.5f, camera.pitch - event.motion.yrel * 0.004f));
 				}
 			}
+#if BF2142_IOS
+			iosInput.padFrame(options.gameControllers, menuUp || (playing && pointer));
+#endif
 			// SDL owns cursor association and relative-mode deferral on macOS. Change
 			// relative mode only when gameplay's desired state changes; SDL may have
 			// deferred the grab during a focus click, so retry once on focus gain.
@@ -1260,6 +1286,14 @@ std::vector<std::string> Window::displayModes(bool wideScreen) const
 	for (int i = 0; list && i < count; ++i) {
 		modes.push_back({list[i]->w, list[i]->h, static_cast<int>(std::lround(list[i]->refresh_rate)),
 			static_cast<int>(SDL_BYTESPERPIXEL(list[i]->format)) * 8});
+#if BF2142_IOS
+		// iOS lists the screen in points; its full pixels are offered too (setSize).
+		if (list[i]->pixel_density > 1.0f) {
+			modes.push_back({static_cast<int>(std::lround(list[i]->w * list[i]->pixel_density)),
+				static_cast<int>(std::lround(list[i]->h * list[i]->pixel_density)),
+				static_cast<int>(std::lround(list[i]->refresh_rate)), static_cast<int>(SDL_BYTESPERPIXEL(list[i]->format)) * 8});
+		}
+#endif
 	}
 	SDL_free(list);
 	return listDisplayModes(std::move(modes), wideScreen);
@@ -1274,7 +1308,18 @@ std::vector<std::string> Window::antialiasingModes() const
 	return listAntialiasingModes(std::move(counts));
 }
 
-void Window::setSize(int width, int height) { SDL_SetWindowSize(impl->window, width, height); }
+void Window::setSize(int width, int height)
+{
+#if BF2142_IOS
+	// iOS: the window is always the whole screen. A resolution above its size
+	// in points draws at its full pixels, else at its points (ios/IosDisplay.h).
+	int pointsWide = 0, pointsHigh = 0;
+	SDL_GetWindowSize(impl->window, &pointsWide, &pointsHigh);
+	openbf2142::setFullResolution(impl->window, width > pointsWide || height > pointsHigh);
+#else
+	SDL_SetWindowSize(impl->window, width, height);
+#endif
+}
 
 struct Window::MenuScreen::State {
 	Window& window;

@@ -144,12 +144,22 @@ bool prepareLaunch(int& argc, char**& argv)
 
 	// The engine's console tables ship inside the app (symbols/, beside the program).
 	bool hasApi = false;
-	std::string game;
+	std::string game, log;
 	for (size_t i = 1; i < g_arguments.size(); ++i) {
 		hasApi = hasApi || g_arguments[i] == "--api";
 		if (g_arguments[i] == "--game" && i + 1 < g_arguments.size()) {
 			game = g_arguments[i + 1];
 		}
+		if (g_arguments[i] == "--log" && i + 1 < g_arguments.size()) {
+			log = g_arguments[i + 1];
+		}
+	}
+	// The last run's log is kept beside the new one (openbf2142-log-previous.txt):
+	// a test that ends in another launch keeps the one that went wrong.
+	if (!log.empty() && fs::exists(log, error)) {
+		const fs::path path(log);
+		const fs::path previous = path.parent_path() / (path.stem().string() + "-previous" + path.extension().string());
+		fs::rename(path, previous, error);
 	}
 	if (!hasApi) {
 		const std::string symbols = platform::executableDirectory() + "symbols/";

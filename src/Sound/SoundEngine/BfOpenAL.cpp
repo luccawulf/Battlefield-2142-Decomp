@@ -3,6 +3,12 @@
 #include "Platform/Platform.h"
 #include "SoundServices.h"
 
+#if BF2142_IOS
+// The iOS app links OpenAL Soft in (an app can't load one of its own
+// libraries by name): its functions by name (ios/IosOpenAL.cpp).
+void* openbf2142OpenALSymbol(const char* name);
+#endif
+
 namespace dice::hfe::sound {
 
 namespace {
@@ -18,7 +24,11 @@ ALboolean noBufferMode(ALsizei, const ALuint*, ALint) { return 1; }
 template <typename Fn>
 void bind(Fn& slot, const char* name, bool& complete)
 {
+#if BF2142_IOS
+	slot = reinterpret_cast<Fn>(openbf2142OpenALSymbol(name));
+#else
 	slot = reinterpret_cast<Fn>(platform::findSymbol(g_library, name));
+#endif
 	if (!slot) {
 		complete = false;
 	}
@@ -31,10 +41,15 @@ bool openALLoaded() { return g_loaded; }
 
 bool loadOpenAL(const char* library)
 {
+#if BF2142_IOS
+	(void)library; // always the linked one
+	g_library = nullptr;
+#else
 	g_library = platform::loadLibrary(library);
 	if (!g_library) {
 		return false;
 	}
+#endif
 
 	bool complete = true;
 	bind(g_al.alGetInteger, "alGetInteger", complete);

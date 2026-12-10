@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 namespace dice::hfe::input {
 
@@ -56,6 +57,20 @@ uint8_t dpadBit(int button)
 	default: return 0;
 	}
 }
+
+#if BF2142_IOS
+// The iOS app's pads (ios/README.md): a stick's centre is never quite still,
+// so its first 15 % reads as 0 and the rest is stretched over the range.
+int stickDeadZone(int value)
+{
+	constexpr int kZone = 4900;
+	if (value > -kZone && value < kZone) {
+		return 0;
+	}
+	const int sign = value < 0 ? -1 : 1;
+	return sign * (std::abs(value) - kZone) * 32767 / (32767 - kZone);
+}
+#endif
 
 } // namespace
 
@@ -116,7 +131,11 @@ void SdlGameControllers::open(uint32_t instance)
 		opened.gamepad = pad;
 		opened.joystick = SDL_GetGamepadJoystick(pad);
 		axes = 5;
+#if BF2142_IOS
+		buttons = 12; // the iOS app adds the triggers as buttons 10 (left) and 11 (right)
+#else
 		buttons = 10;
+#endif
 		hats = 1;
 		const char* text = SDL_GetGamepadName(pad);
 		name = text ? text : "gamepad";
@@ -212,14 +231,26 @@ bool SdlGameControllers::handle(const SDL_Event& event)
 		if (Opened* o = opened(event.gaxis.which); o && o->gamepad) {
 			const int slot = m_controllers.slotOf(event.gaxis.which);
 			switch (event.gaxis.axis) {
+#if BF2142_IOS
+			case SDL_GAMEPAD_AXIS_LEFTX: m_controllers.setAxis(slot, 0, rawAxis(stickDeadZone(event.gaxis.value))); break;
+			case SDL_GAMEPAD_AXIS_LEFTY: m_controllers.setAxis(slot, 1, rawAxis(stickDeadZone(event.gaxis.value))); break;
+			case SDL_GAMEPAD_AXIS_RIGHTX: m_controllers.setAxis(slot, 3, rawAxis(stickDeadZone(event.gaxis.value))); break;
+			case SDL_GAMEPAD_AXIS_RIGHTY: m_controllers.setAxis(slot, 4, rawAxis(stickDeadZone(event.gaxis.value))); break;
+#else
 			case SDL_GAMEPAD_AXIS_LEFTX: m_controllers.setAxis(slot, 0, rawAxis(event.gaxis.value)); break;
 			case SDL_GAMEPAD_AXIS_LEFTY: m_controllers.setAxis(slot, 1, rawAxis(event.gaxis.value)); break;
 			case SDL_GAMEPAD_AXIS_RIGHTX: m_controllers.setAxis(slot, 3, rawAxis(event.gaxis.value)); break;
 			case SDL_GAMEPAD_AXIS_RIGHTY: m_controllers.setAxis(slot, 4, rawAxis(event.gaxis.value)); break;
+#endif
 			case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
 			case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
 				(event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? o->lt : o->rt) = event.gaxis.value;
 				m_controllers.setAxis(slot, 2, rawAxis(o->lt - o->rt));
+#if BF2142_IOS
+				// A quarter pulled presses it (DirectInput's shared Z axis can't fire).
+				m_controllers.setButton(slot, 10, o->lt > 8192);
+				m_controllers.setButton(slot, 11, o->rt > 8192);
+#endif
 				break;
 			default: break;
 			}

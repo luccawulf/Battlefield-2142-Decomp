@@ -170,7 +170,14 @@
 #if BF2142_IOS
 // The iOS app (ios/): ios/IosMain.cpp's SDL entry calls this main() as
 // openbf2142Main, and the options come from a file in the app's Documents folder.
+// The controller's pointer is drawn over the menus (PadPointer.h) and a
+// controller layout is added to profiles without one (PadControls.h).
 #include "IosLaunch.h"
+#include "PadControls.h"
+#include "PadPointer.h"
+#define BF2142_MENU_FRAME(frame) openbf2142::withPadPointer(frame)
+#else
+#define BF2142_MENU_FRAME(frame) (frame)
 #endif
 
 namespace {
@@ -4258,7 +4265,24 @@ int runGame(Options& options, Session& session)
 		// A profile's controls: its Controls.con (0x0048f490 runs it after the
 		// maps' reset), else the keys kept before profiles had them, else the
 		// game's.
+#if BF2142_IOS
+		// The iOS app: a profile whose controls bind no controller gets the
+		// default controller layout beside them (ios/PadControls.h).
+		const auto addPadControls = [&controls, &console] {
+			const std::string script = openbf2142::padControlsScript(controls.script());
+			std::istringstream lines(script);
+			std::string output;
+			for (std::string line; std::getline(lines, line);) {
+				console.execute(line, output, ConsoleAccess::Anyone);
+			}
+			if (!script.empty()) {
+				std::printf("controls: the controller layout added (ios/PadControls.h)\n");
+			}
+		};
+		const auto loadControls = [&controls, &console, &run, addPadControls](const std::string& profileFile) {
+#else
 		const auto loadControls = [&controls, &console, &run](const std::string& profileFile) {
+#endif
 			controls.clear();
 			for (const std::string& path : {profileFile, controlsFile()}) {
 				std::ifstream saved(path);
@@ -4270,9 +4294,15 @@ int runGame(Options& options, Session& session)
 					console.execute(line, output, ConsoleAccess::Anyone);
 				}
 				std::printf("controls from %s\n", path.c_str());
+#if BF2142_IOS
+				addPadControls();
+#endif
 				return;
 			}
 			run("Settings/Controls.con");
+#if BF2142_IOS
+			addPadControls();
+#endif
 		};
 		const auto profileControls = [&session](const std::string& folder) {
 			const std::string& dir = session.profiles.directory();
@@ -4290,10 +4320,18 @@ int runGame(Options& options, Session& session)
 				std::ofstream(path) << controls.script();
 			}
 		};
+#if BF2142_IOS
+		session.profiles.onResetControls = [&controls, &run, addPadControls] {
+			controls.clear();
+			run("Settings/Controls.con");
+			addPadControls();
+		};
+#else
 		session.profiles.onResetControls = [&controls, &run] {
 			controls.clear();
 			run("Settings/Controls.con");
 		};
+#endif
 		// The profile's settings files (Global.con, Profile.con, General.con,
 		// Audio.con, Video.con, Usersettings.con), as the original runs them
 		// after the defaults; later maps keep the values. At start-up the
@@ -4744,12 +4782,13 @@ int runGame(Options& options, Session& session)
 			render::LevelSources sources {files, templates, objects, geometries, heightmaps, nullptr, lights, sky, water, "", ""};
 			sources.menu = [&menu](float seconds) {
 				menu.advance(seconds);
-				return menu.frame();
+				return BF2142_MENU_FRAME(menu.frame());
 			};
 			ViewerOptions viewer;
 			viewer.onMenuInput = menuInput(menu, [&session](int key) {
 				session.menuBindings->setLastInput(controlForFlashKey(key));
 			});
+			viewer.menuTextFocus = [&menu] { return static_cast<const void*>(menu.focus()); };
 			viewer.gameControllers = &session.gameControllers;
 			viewer.onControllerInput = [&session](const std::string& device, const std::string& control, float direction) {
 				session.menuBindings->setLastInput(device, control, direction);
@@ -12170,12 +12209,12 @@ int runGame(Options& options, Session& session)
 			sources.menu = [&menu, &options, &showMenu, &endOfRound, &joinPending, &loadingMovie](float seconds) {
 				ui::Player* shown = joinPending ? &loadingMovie : showMenu && menu.loaded() ? &menu : endOfRound.loaded() ? &endOfRound : nullptr;
 				if (!shown) {
-					return ui::MenuFrame();
+					return BF2142_MENU_FRAME(ui::MenuFrame()); // the pad's pointer on the in-game pointer screens
 				}
 				if (options.screenshot.empty()) {
 					shown->advance(seconds);
 				}
-				return shown->frame();
+				return BF2142_MENU_FRAME(shown->frame());
 			};
 			// A game joined from the menu has playTeam 0 too (its soldier is the
 			// server's) and its HUD all the same.
@@ -12355,6 +12394,9 @@ int runGame(Options& options, Session& session)
 			const auto toLoading = menuInput(loadingMovie);
 			viewer.onMenuInput = [toMenu, toEndOfRound, toLoading, &showMenu, &menu, &joinPending](const ViewerOptions::MenuInput& input) {
 				(joinPending ? toLoading : showMenu && menu.loaded() ? toMenu : toEndOfRound)(input);
+			};
+			viewer.menuTextFocus = [&showMenu, &menu, &joinPending] {
+				return !joinPending && showMenu && menu.loaded() ? static_cast<const void*>(menu.focus()) : nullptr;
 			};
 			if (menu.loaded() && !startedGame && !session.client) {
 				viewer.menuActive = [&showMenu] { return showMenu; }; // --menu over a level: always up

@@ -161,6 +161,9 @@ struct ViewerOptions {
 	// Backspace 8, Esc 27) go to onHudText instead of the game.
 	std::function<bool()> wantsText;
 	std::function<void(const MenuInput&)> onHudText;
+	// The menu's focused text box (nullptr for none; any identity): the iOS
+	// app types only while there is one (ios/IosInput.h).
+	std::function<const void*()> menuTextFocus;
 	std::function<bool()> wantsQuit;
 	// The menu's cursor while it is up (Logic.beginWaitState's index,
 	// MenuBindings::waitCursor): 0 the arrow, 1 busy, 2 key binding.
