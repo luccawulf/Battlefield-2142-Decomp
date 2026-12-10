@@ -12,6 +12,11 @@ function(bf2142_embed_shaders target)
 		message(FATAL_ERROR "glslangValidator and spirv-cross are needed to build ${target} (brew install glslang spirv-cross)")
 	endif()
 	set(dir ${CMAKE_CURRENT_BINARY_DIR}/shaders)
+	# The iOS app's Metal is iOS's (spirv-cross's platform switch).
+	set(mslPlatform)
+	if(IOS)
+		set(mslPlatform --msl-ios)
+	endif()
 	set(outputs)
 	# Shared GLSL (#include "x.glsl" beside the shaders) rebuilds them all.
 	file(GLOB includes ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/*.glsl ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Enhanced/*.glsl)
@@ -52,7 +57,7 @@ function(bf2142_embed_shaders target)
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${dir}
 			COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.0 --quiet ${includeDirs} -o ${spv} ${input}
 			${mslCompile}
-			COMMAND ${SPIRV_CROSS} --msl --msl-version 20100 --msl-decoration-binding --output ${msl} ${mslInput}
+			COMMAND ${SPIRV_CROSS} --msl ${mslPlatform} --msl-version 20100 --msl-decoration-binding --output ${msl} ${mslInput}
 			COMMAND ${SPIRV_CROSS} ${spv} --reflect --output ${json}
 			DEPENDS ${input} ${includes}
 			COMMENT "Compiling shader ${name}"

@@ -1,4 +1,5 @@
 add_library(Texture STATIC
+	BcDecode.cpp
 	DdsFile.cpp
 	TgaFile.cpp
 )

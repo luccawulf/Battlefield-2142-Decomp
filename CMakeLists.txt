@@ -27,9 +27,16 @@ else()
 	add_compile_options(-Wall -Wextra -ffp-contract=off)
 endif()
 
+# OpenBF2142: the iOS/iPadOS app (ios/README.md). CMAKE_SYSTEM_NAME iOS sets IOS.
+if(IOS)
+	add_compile_definitions(BF2142_IOS=1)
+endif()
+
 include(cmake/Dependencies.cmake)
 
 add_subdirectory(src)
 
-enable_testing()
-add_subdirectory(tests)
+if(NOT IOS) # the iOS app builds only the game (ios/IosApp.cmake)
+	enable_testing()
+	add_subdirectory(tests)
+endif()

@@ -936,7 +936,12 @@ void HostedGame::stopAutoDemo()
 	m_hookFile = file;
 	m_hookMap = m_setup.level;
 	std::thread([busy = m_hookBusy, done = m_hookDone, command = "\"" + hook + "\" \"" + file + "\""] {
+#if BF2142_IOS
+		const int result = -1; // iOS runs no other programs
+		(void)command;
+#else
 		const int result = std::system(command.c_str());
+#endif
 		if (result != 0) {
 			std::fprintf(stderr, "dep: autodemo hook program failed w/ non-zero exit code\n");
 		}

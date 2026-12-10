@@ -28,7 +28,7 @@ private:
 	std::unique_ptr<State> m_state;
 };
 
-#ifndef __APPLE__
+#if !defined(__APPLE__) || BF2142_IOS // the iOS app: no AppKit, never waits
 struct DrawableProbe::State {};
 inline DrawableProbe::DrawableProbe(SDL_Window*) {}
 inline DrawableProbe::~DrawableProbe() = default;

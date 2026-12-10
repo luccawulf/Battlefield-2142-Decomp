@@ -1,6 +1,7 @@
 #include "GpuContext.h"
 #include "FrameStats.h"
 #include "HudBlend.h"
+#include "Texture/BcDecode.h"
 
 #include "EmbeddedShaders.h"
 
@@ -985,6 +986,24 @@ SDL_GPUTexture* GpuContext::createTexture(const texture::DdsTexture& texture, bo
 {
 	if (texture.faces.empty() || texture.cube != cube) {
 		return nullptr;
+	}
+	// Port addition: a GPU that can't sample BC textures (the iOS app on an A10X
+	// iPad) gets them decoded to RGBA8, four to eight times their size, so their
+	// largest side is capped at kDecodedTextureMax (ios/README.md).
+	if (texture.format != texture::TextureFormat::RGBA8) {
+		const SDL_GPUTextureType type = texture.cube ? SDL_GPU_TEXTURETYPE_CUBE
+			: texture.depth > 1                    ? SDL_GPU_TEXTURETYPE_3D
+												   : SDL_GPU_TEXTURETYPE_2D;
+		if (!SDL_GPUTextureSupportsFormat(m_device, gpuFormat(texture.format), type, SDL_GPU_TEXTUREUSAGE_SAMPLER)) {
+			constexpr uint32_t kDecodedTextureMax = 1024;
+			static bool told = false;
+			if (!told) {
+				told = true;
+				std::printf("textures: this GPU can't sample BC (DXT) textures; decoding them to RGBA8, at most %u texels a side\n",
+					kDecodedTextureMax);
+			}
+			return createTexture(texture::decodeBcTexture(texture, kDecodedTextureMax), cube);
+		}
 	}
 	SDL_GPUTextureCreateInfo info {};
 	// Cube maps (the water's and the envmaps): six faces in Direct3D's

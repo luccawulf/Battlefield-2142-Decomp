@@ -167,6 +167,12 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#if BF2142_IOS
+// The iOS app (ios/): SDL's UIKit start-up calls main() below as SDL_main, and
+// the options come from a file in the app's Documents folder.
+#include "IosLaunch.h"
+#include <SDL3/SDL_main.h>
+#endif
 
 namespace {
 
@@ -3150,6 +3156,11 @@ std::optional<dice::hfe::menu::MenuMap> serverMap(const Session& session, const 
 int main(int argc, char** argv)
 {
 	if (g_inputTrace) std::setvbuf(stdout, nullptr, _IOLBF, 0);
+#if BF2142_IOS
+	if (!openbf2142::prepareLaunch(argc, argv)) {
+		return 1;
+	}
+#endif
 	Options options;
 	if (!parseOptions(argc, argv, options)) {
 		return 2;
@@ -3157,6 +3168,9 @@ int main(int argc, char** argv)
 	if (!options.logFile.empty() && !logfile::start(options.logFile, {"command: " + logfile::commandLine(argc, argv)})) {
 		return 2;
 	}
+#if BF2142_IOS
+	openbf2142::printLaunchInfo();
+#endif
 	if (!options.rcon.empty()) {
 		return runRemoteConsole(options);
 	}

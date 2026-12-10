@@ -1,0 +1,43 @@
+# OpenBF2142: the iOS/iPadOS app (ios/README.md). Builds the IPA on GitHub's
+# Mac runners; it holds none of the game's files.
+name: iOS app
+
+on:
+  push:
+    branches: [ios-port]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      OPENBF2142_VERSION: "0.1.0"
+      OPENBF2142_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          brew install ninja glslang spirv-cross || true
+          xcodebuild -version
+          cmake --version
+          glslangValidator --version | head -1
+          spirv-cross --help 2>&1 | head -1 || true
+      - name: BC texture decoder checks (on the Mac)
+        run: |
+          mkdir -p build
+          clang++ -std=c++17 -O1 -Wall -Wextra -Isrc ios/tests/BcDecodeTest.cpp src/Texture/BcDecode.cpp src/Texture/DdsFile.cpp -o build/bc_decode_test
+          ./build/bc_decode_test
+      - name: Build the IPA
+        run: bash ios/build.sh "$OPENBF2142_VERSION" "$OPENBF2142_BUILD" 2>&1 | tee build-ios.log
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenBF2142-ipa
+          path: build/ios/OpenBF2142-*.ipa
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build-ios.log

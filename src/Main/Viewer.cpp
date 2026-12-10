@@ -1216,7 +1216,13 @@ std::unique_ptr<Window> Window::open(int width, int height)
 	std::unique_ptr<Window> window(new Window());
 	window->impl->opened = SDL_GetTicksNS();
 	window->impl->window =
+#if BF2142_IOS
+		// The iOS app draws at the screen's size in points (an iPad Pro 10.5: 1112 x 834),
+		// not its Retina pixels: a quarter of the pixels to fill (ios/README.md).
+		SDL_CreateWindow("Battlefield 2142", width, height, SDL_WINDOW_FULLSCREEN);
+#else
 		SDL_CreateWindow("Battlefield 2142", width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+#endif
 	if (!window->impl->window) {
 		std::fprintf(stderr, "SDL_CreateWindow: %s\n", SDL_GetError());
 		return nullptr;
