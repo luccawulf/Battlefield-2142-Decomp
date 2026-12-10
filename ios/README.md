@@ -10,12 +10,12 @@ All the game's code is theirs; this folder and a few `BF2142_IOS` guards are the
 The app holds **none of the game's files**. You need your own Battlefield 2142
 (1.51 with the OpenSpy patch) and copy it onto your device yourself.
 
-## Status: 0.2.0
+## Status: 0.3.0
 
 The app opens the main menu and plays offline rounds, with sound (OpenAL
-Soft) and a Bluetooth keyboard and mouse or a game controller. Not yet in it:
-the game-mode scripts (Python: conquest's flags and tickets), movies, online
-login, touch controls.
+Soft), the game-mode scripts (Python 3.13: conquest's flags and tickets) and
+a Bluetooth keyboard and mouse or a game controller. Not yet in it: movies,
+online login, touch controls.
 
 ## Controls on iOS
 
@@ -73,5 +73,10 @@ app's Documents folder. Delete the file to get the defaults back.
   `src/Input/SdlGameControllers.cpp` (the triggers as buttons 10 and 11, a
   stick dead zone): Esc, the controller, typing, input lines in the log.
 - The previous run's log is kept as `openbf2142-log-previous.txt`.
+- Python: CPython 3.13's iOS framework from
+  [BeeWare's support package](https://github.com/beeware/Python-Apple-support)
+  (fetched by `ios/build.sh`, checked against its SHA-256), packed into the
+  app as CPython's iOS guide describes; `src/Python/ScriptHost.cpp` points
+  the interpreter at the app's `python/` folder.
 
 The app's icon (`ios/make_icons.py`) is an original drawing, not EA's artwork.

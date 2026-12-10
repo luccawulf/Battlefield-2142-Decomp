@@ -34,6 +34,16 @@ endif()
 
 include(cmake/Dependencies.cmake)
 
+# The iOS app's Python, for the game's scripts: CPython's iOS framework from
+# BeeWare's support package, which ios/build.sh fetches and later packs into
+# the app (OPENBF2142_PYTHON_SLICE: the xcframework's ios-arm64 folder).
+if(IOS AND OPENBF2142_PYTHON_SLICE)
+	add_library(Python3::Python INTERFACE IMPORTED)
+	target_include_directories(Python3::Python INTERFACE "${OPENBF2142_PYTHON_SLICE}/Python.framework/Headers")
+	target_link_options(Python3::Python INTERFACE "-F${OPENBF2142_PYTHON_SLICE}" "-Wl,-rpath,@executable_path/Frameworks")
+	target_link_libraries(Python3::Python INTERFACE "-framework Python")
+endif()
+
 add_subdirectory(src)
 
 if(NOT IOS) # the iOS app builds only the game (ios/IosApp.cmake)

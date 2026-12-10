@@ -4,6 +4,11 @@
 #include "ScriptHost.h"
 
 #include "EmbeddedScripts.h"
+#if BF2142_IOS
+#include "Platform/Platform.h" // the iOS app's Python lives in the app (ios/README.md)
+#include <cstdio>
+#include <string>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -678,11 +683,40 @@ ScriptHost::ScriptHost(game::ScriptGame& game, std::vector<std::string> paths, L
 {
 	g_host = m_impl.get();
 	if (!Py_IsInitialized()) {
+#if BF2142_IOS
+		// The iOS app: CPython's iOS framework, as its guide sets it up
+		// (Doc/using/ios.rst, "Adding Python to an iOS project"): UTF-8 mode,
+		// unbuffered stdio, no bytecode written into the read-only app, and
+		// the standard library in the app's python/ folder (ios/build.sh puts
+		// it there, its binary modules as frameworks found through .fwork files).
+		PyPreConfig pre;
+		PyPreConfig_InitIsolatedConfig(&pre);
+		pre.utf8_mode = 1;
+		if (PyStatus_Exception(Py_PreInitialize(&pre))) {
+			m_impl->log("Error: cannot pre-initialise the interpreter");
+			return;
+		}
+#endif
 		PyImport_AppendInittab("host", initHost);
 		PyConfig config;
 		PyConfig_InitIsolatedConfig(&config);
 #ifdef BF2142_PYTHON_HOME
 		PyConfig_SetBytesString(&config, &config.home, BF2142_PYTHON_HOME);
+#endif
+#if BF2142_IOS
+		const std::string home = platform::executableDirectory() + "python";
+		const std::string lib = home + "/lib/python" + std::to_string(PY_MAJOR_VERSION) + "." + std::to_string(PY_MINOR_VERSION);
+		PyConfig_SetBytesString(&config, &config.home, home.c_str());
+		config.module_search_paths_set = 1;
+		for (const std::string& path : {lib, lib + "/lib-dynload"}) {
+			if (wchar_t* wide = Py_DecodeLocale(path.c_str(), nullptr)) {
+				PyWideStringList_Append(&config.module_search_paths, wide);
+				PyMem_RawFree(wide);
+			}
+		}
+		config.buffered_stdio = 0;
+		config.write_bytecode = 0;
+		std::printf("python: %s (%s)\n", lib.c_str(), Py_GetVersion());
 #endif
 		const PyStatus status = Py_InitializeFromConfig(&config);
 		PyConfig_Clear(&config);
