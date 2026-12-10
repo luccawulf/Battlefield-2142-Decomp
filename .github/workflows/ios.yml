@@ -6,16 +6,25 @@ on:
   push:
     branches: [ios-port]
   workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ios:
-    runs-on: macos-15
+    # Intel Mac runners: GitHub's Apple silicon ones are scarce (a job can wait
+    # 15 minutes and never get one). The build is a cross build either way.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     env:
       OPENBF2142_VERSION: "0.1.0"
       OPENBF2142_BUILD: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Tools
         run: |
           brew install ninja glslang spirv-cross || true
