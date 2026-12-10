@@ -3,7 +3,7 @@
 set(OPENBF2142_VERSION "0.1.0" CACHE STRING "OpenBF2142's version (CFBundleShortVersionString)")
 set(OPENBF2142_BUILD "1" CACHE STRING "OpenBF2142's build number (CFBundleVersion)")
 
-target_sources(bf2142 PRIVATE ${PROJECT_SOURCE_DIR}/ios/IosLaunch.cpp)
+target_sources(bf2142 PRIVATE ${PROJECT_SOURCE_DIR}/ios/IosLaunch.cpp ${PROJECT_SOURCE_DIR}/ios/IosMain.cpp)
 target_include_directories(bf2142 PRIVATE ${PROJECT_SOURCE_DIR}/ios)
 target_compile_definitions(bf2142 PRIVATE OPENBF2142_VERSION="${OPENBF2142_VERSION}"
 	OPENBF2142_BUILD="${OPENBF2142_BUILD}")

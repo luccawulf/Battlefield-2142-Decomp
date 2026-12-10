@@ -168,10 +168,9 @@
 #include <string>
 #include <vector>
 #if BF2142_IOS
-// The iOS app (ios/): SDL's UIKit start-up calls main() below as SDL_main, and
-// the options come from a file in the app's Documents folder.
+// The iOS app (ios/): ios/IosMain.cpp's SDL entry calls this main() as
+// openbf2142Main, and the options come from a file in the app's Documents folder.
 #include "IosLaunch.h"
-#include <SDL3/SDL_main.h>
 #endif
 
 namespace {
@@ -3153,7 +3152,11 @@ std::optional<dice::hfe::menu::MenuMap> serverMap(const Session& session, const 
 
 } // namespace
 
+#if BF2142_IOS
+int openbf2142Main(int argc, char** argv)
+#else
 int main(int argc, char** argv)
+#endif
 {
 	if (g_inputTrace) std::setvbuf(stdout, nullptr, _IOLBF, 0);
 #if BF2142_IOS

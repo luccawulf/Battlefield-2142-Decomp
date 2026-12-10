@@ -29,7 +29,7 @@ cmake -S . -B build/ios "${IOS_FLAGS[@]}" \
 	-DSDL3_DIR="$ROOT/build/sdl-ios-prefix/lib/cmake/SDL3" \
 	-DGLSLANG_VALIDATOR="$(command -v glslangValidator)" -DSPIRV_CROSS="$(command -v spirv-cross)" \
 	-DBF2142_MOVIES=OFF -DOPENBF2142_VERSION="$VERSION" -DOPENBF2142_BUILD="$BUILD"
-ninja -C build/ios bf2142
+ninja -C build/ios -k 0 bf2142 # -k 0: every error in one run
 
 APP="build/ios/src/Main/OpenBF2142.app"
 test -x "$APP/OpenBF2142"
