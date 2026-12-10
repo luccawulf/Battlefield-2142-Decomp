@@ -33,7 +33,8 @@ if [ ! -f build/openal-ios-prefix/lib/libopenal.a ]; then
 	cmake -S build/openal-src -B build/openal-ios "${IOS_FLAGS[@]}" -DLIBTYPE=STATIC \
 		-DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_ENABLE_MODULES=OFF \
 		-DALSOFT_INSTALL_CONFIG=OFF -DALSOFT_INSTALL_HRTF_DATA=OFF -DALSOFT_INSTALL_AMBDEC_PRESETS=OFF \
-		-DALSOFT_REQUIRE_COREAUDIO=ON -DCMAKE_INSTALL_PREFIX="$ROOT/build/openal-ios-prefix"
+		-DALSOFT_REQUIRE_COREAUDIO=ON -DCMAKE_INSTALL_PREFIX="$ROOT/build/openal-ios-prefix" \
+		-DHAVE_WFUNCTION_EFFECTS=OFF # Xcode 26's clang errors on its CoreAudio callback's 'nonblocking' with it
 	cmake --build build/openal-ios
 	cmake --install build/openal-ios
 	extra=$(find build/openal-ios -name '*fmt*.a' | tr '\n' ' ')
