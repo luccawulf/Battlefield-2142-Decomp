@@ -35,9 +35,11 @@ Not in the original game: in an unranked (offline) round the stats scripts'
 rank checks run too, so your soldier can be promoted during the round
 (`ScriptHost::setOfflineRanks`). It is on by default in the iOS app;
 `--no-offline-ranks` in the options file turns it off (`--offline-ranks`
-turns it on in a desktop build). The decomp shows a promotion as the new
-rank icon (scoreboard, name tag, end of round), without the original's
-announcement.
+turns it on in a desktop build). Your promotion shows as a message in the
+game's own words ("Congratulations, you have been promoted! (Rank: ...)")
+and as the new rank icon; every promotion and award is written to the log
+(`rank:` and `award:` lines). The original's HUD pop-up isn't drawn yet.
+Career points are saved when a round ends, so finish rounds to keep them.
 
 ## Resolution
 

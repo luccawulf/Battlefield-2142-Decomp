@@ -10030,6 +10030,35 @@ int runGame(Options& options, Session& session)
 				dogTags.collect(hudManager, data, victim.name, true);
 			}
 		};
+		// Port addition: the scripts' promotions and awards, which the original's
+		// HUD announces and the rewrite doesn't draw yet. Each goes into the log,
+		// and the local player's promotion is a personal line in the game's own
+		// words (HUD_HUD_RANK_RANK_DEFAULT with RANK_<n>'s name).
+		bridge.onRankEvent = [&round, &chat, &localization](int player, int rank, int score) {
+			game::GameWorld::PlayerInfo info;
+			const std::string name = round.playerInfo(player, info) ? info.name : std::string("?");
+			std::printf("rank: %s (player %d) promoted to rank %d (%d points)\n", name.c_str(), player, rank, score);
+			if (player < 0 || player != round.localPlayer()) {
+				return;
+			}
+			std::string text = localization.text("HUD_HUD_RANK_RANK_DEFAULT");
+			const std::string rankKey = "RANK_" + std::to_string(rank);
+			std::string rankName = localization.text(rankKey);
+			if (rankName == rankKey) {
+				rankName = std::to_string(rank);
+			}
+			if (const size_t at = text.find("#RANK#"); at != std::string::npos) {
+				text.replace(at, 6, rankName);
+			} else if (text == "HUD_HUD_RANK_RANK_DEFAULT") {
+				text = "Promoted: " + rankName;
+			}
+			chat.addPersonal(text);
+		};
+		bridge.onMedalEvent = [&round](int player, int award, int level) {
+			game::GameWorld::PlayerInfo info;
+			const std::string name = round.playerInfo(player, info) ? info.name : std::string("?");
+			std::printf("award: %s (player %d) earned award %d, level %d\n", name.c_str(), player, award, level);
+		};
 		script::ScriptHost scripts(bridge,
 			{options.gameDir + "/python", options.gameDir + "/" + options.modPath + "/python"},
 			[&options](const std::string& line) {

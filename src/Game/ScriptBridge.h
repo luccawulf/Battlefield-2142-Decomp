@@ -95,6 +95,11 @@ public:
 	// for that player's connection (the game's slot 0x98); the dog tag's
 	// 19 (ECGameLogicGLDogTag, HudAlerts.h's DogTags).
 	std::function<void(int player, int event, int data)> onGameLogicEvent;
+	// The scripts' promotions and awards (sgl_sendRankEvent: player, rank,
+	// score; sgl_sendMedalEvent: player, award, level, points, credits), which
+	// the original's HUD announces; kept in `messages` as well (port addition).
+	std::function<void(int player, int rank, int score)> onRankEvent;
+	std::function<void(int player, int award, int level)> onMedalEvent;
 
 private:
 	ScriptValue controlPointParam(ControlPoint& point, const std::string& name, const ScriptArgs& args);

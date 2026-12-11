@@ -23,8 +23,8 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 90
     env:
-      OPENBF2142_VERSION: "0.3.2"
-      OPENBF2142_BUILD: "5"
+      OPENBF2142_VERSION: "0.3.3"
+      OPENBF2142_BUILD: "6"
     steps:
       - uses: actions/checkout@v4
         with:

@@ -107,6 +107,12 @@ void ScriptBridge::gameEvent(const std::string& kind, const ScriptArgs& args)
 		}
 		return;
 	}
+	const auto arg = [&args](size_t i) { return i < args.size() ? static_cast<int>(args[i].asInt()) : 0; };
+	if (kind == "rankEvent" && onRankEvent) {
+		onRankEvent(arg(0), arg(1), arg(2));
+	} else if (kind == "medalEvent" && onMedalEvent) {
+		onMedalEvent(arg(0), arg(1), arg(2));
+	}
 	messages.push_back(text);
 	if (messages.size() > 256) {
 		messages.erase(messages.begin(), messages.end() - 256);
